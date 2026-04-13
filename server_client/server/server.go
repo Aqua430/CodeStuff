@@ -1,0 +1,49 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+)
+
+type Person struct {
+	Name string
+	Age  int
+}
+
+var people []Person
+
+func main() {
+	http.HandleFunc("/person", personHandler)
+
+	http.ListenAndServe(":8888", nil)
+}
+
+func personHandler(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case http.MethodGet:
+		getPeople(w, r)
+	case http.MethodPost:
+		postPerson(w, r)
+	default:
+		http.Error(w, "Invalid http method", http.StatusMethodNotAllowed)
+	}
+}
+
+func getPeople(w http.ResponseWriter, r *http.Request) {
+	json.NewEncoder(w).Encode(people)
+	fmt.Fprintf(w, "get people: '%v'", people)
+}
+
+func postPerson(w http.ResponseWriter, r *http.Request) {
+	var person Person
+
+	err := json.NewDecoder(r.Body).Decode(&person)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	people = append(people, person)
+	fmt.Fprintf(w, "post person: '%v'", person)
+}
